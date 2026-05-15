@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>埼玉県公立高校 入試成績データ分析</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --pass: #2563eb;
+  --fail: #dc2626;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-sub: #64748b;
+  --text-dim: #94a3b8;
+  --school-color: #2563eb;
+}
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  background: #0f172a;
+  padding: 28px 40px 24px;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.03);
+}
+.header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.header-label {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #64748b;
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 6px;
+}
+header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+header h1 span { color: #60a5fa; }
+.sample-badge {
+  background: rgba(251,191,36,0.15);
+  border: 1px solid rgba(251,191,36,0.4);
+  color: #fbbf24;
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* ── School selector ── */
+.school-bar {
+  background: #1e293b;
+  padding: 0 40px;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.school-bar::-webkit-scrollbar { display: none; }
+.school-btn {
+  padding: 14px 22px;
+  border: none;
+  background: none;
+  color: #64748b;
+  font-size: 13px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: all 0.15s;
+}
+.school-btn:hover { color: #cbd5e1; }
+.school-btn.active {
+  color: #f8fafc;
+  border-bottom-color: var(--school-color);
+  font-weight: 700;
+}
+.school-btn .dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--school-color);
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+/* ── Main ── */
+main { max-width: 940px; margin: 0 auto; padding: 28px 20px 60px; }
+
+/* ── School info bar ── */
+.school-info {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--school-color);
+  border-radius: 10px;
+  padding: 14px 20px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  animation: fadeUp 0.3s ease both;
+}
+.school-name-display {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--school-color);
+}
+.school-stat {
+  font-size: 12px;
+  color: var(--text-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.school-stat b { color: var(--text); font-size: 15px; font-family: 'DM Mono', monospace; }
+.divider { width: 1px; height: 36px; background: var(--border); }
+
+/* ── Cards ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+@media(max-width: 580px) { .cards { grid-template-columns: 1fr 1fr; } }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  border-top: 3px solid var(--c);
+  animation: fadeUp 0.35s ease both;
+}
+.card:nth-child(1) { --c: var(--pass); }
+.card:nth-child(2) { --c: var(--fail); }
+.card:nth-child(3) { --c: #7c3aed; }
+.card-label { font-size: 11px; color: var(--text-sub); margin-bottom: 5px; }
+.card-value { font-size: 20px; font-weight: 700; color: var(--c); font-family: 'DM Mono', monospace; }
+.card-sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+
+/* ── Tabs ── */
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  padding: 7px 18px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 13px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 500;
+}
+.tab-btn.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Panel ── */
+.panel {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 20px 18px;
+  animation: fadeUp 0.25s ease both;
+}
+.panel.active { display: block; }
+.panel-title { text-align: center; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.panel-sub { text-align: center; font-size: 12px; color: var(--text-dim); margin-bottom: 18px; }
+.chart-wrap { position: relative; height: 360px; }
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+
+.insight {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.insight.blue { background: #eff6ff; color: #1e40af; border-left: 3px solid #3b82f6; }
+
+.footer {
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 18px;
+  font-family: 'DM Mono', monospace;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="header-label">Saitama Prefecture · Public High School</div>
+      <h1>埼玉県公立高校 <span>入試成績</span>データ分析</h1>
+    </div>
+    <div class="sample-badge">★ 川越高校のみ実データ</div>
+  </div>
+</header>
+
+<div class="school-bar" id="school-bar"></div>
+
+<main>
+  <!-- School info -->
+  <div class="school-info" id="school-info">
+    <div class="school-name-display" id="info-name">—</div>
+    <div class="divider"></div>
+    <div class="school-stat"><span>有効データ</span><b id="info-total">—</b></div>
+    <div class="divider"></div>
+    <div class="school-stat"><span>合格者数</span><b id="info-pass">—</b></div>
+    <div class="divider"></div>
+    <div class="school-stat"><span>不合格者数</span><b id="info-fail">—</b></div>
+  </div>
+
+  <!-- Cards -->
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">合格者 平均学力検査点</div>
+      <div class="card-value" id="card-pass-avg">—</div>
+      <div class="card-sub" id="card-pass-min">最低 —点</div>
+    </div>
+    <div class="card">
+      <div class="card-label">不合格者 平均学力検査点</div>
+      <div class="card-value" id="card-fail-avg">—</div>
+      <div class="card-sub" id="card-fail-max">最高 —点</div>
+    </div>
+    <div class="card">
+      <div class="card-label">合否の境界ゾーン</div>
+      <div class="card-value" id="card-border">—</div>
+      <div class="card-sub">内申点が決め手になる帯域</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(0)">散布図</button>
+    <button class="tab-btn" onclick="switchTab(1)">得点分布</button>
+  </div>
+
+  <!-- Panel 0: Scatter -->
+  <div class="panel active" id="panel-0">
+    <div class="panel-title">学力検査5科計 × 調査書点換算</div>
+    <div class="panel-sub">X軸：学力検査合計点　／　Y軸：調査書点（換算後）</div>
+    <div class="chart-wrap"><canvas id="chart-scatter"></canvas></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div>合格</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#dc2626"></div>不合格</div>
+    </div>
+  </div>
+
+  <!-- Panel 1: Distribution -->
+  <div class="panel" id="panel-1">
+    <div class="panel-title">学力検査5科計 得点分布</div>
+    <div class="panel-sub">各帯域の合格・不合格人数（積み上げ棒グラフ）</div>
+    <div class="chart-wrap"><canvas id="chart-dist"></canvas></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div>合格</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#dc2626"></div>不合格</div>
+    </div>
+    <div class="insight blue" id="insight-dist">💡 —</div>
+  </div>
+
+  <div class="footer">川越高校入試成績データ一覧.xlsx より作成（他校はサンプルデータ）</div>
+</main>
+
+<script>
+// ════════════════════════════════════════════════════
+//  SCHOOL DATA
+// ════════════════════════════════════════════════════
+const SCHOOLS = {
+  kawagoe: {
+    name: '川越高校',
+    color: '#2563eb',
+    real: true,
+    passPoints: [[459,161],[457,176],[449,163],[438,136],[436,167],[434,166],[433,174],[433,170],[432,178],[431,172],[427,178],[426,165],[426,160],[425,154],[424,170],[423,177],[423,164],[423,163],[423,160],[421,167],[421,169],[421,163],[421,160],[421,156],[421,154],[418,173],[418,170],[418,156],[416,171],[414,161],[414,161],[414,154],[413,150],[412,161],[411,152],[410,151],[410,143],[409,167],[407,162],[407,152],[406,159],[405,179],[405,176],[405,173],[404,173],[404,169],[404,165],[404,157],[404,155],[404,152],[402,174],[402,167],[402,153],[401,164],[400,174],[400,169],[400,159],[400,159],[400,159],[400,150],[400,150],[399,173],[398,170],[398,168],[398,165],[398,163],[398,162],[397,162],[397,147],[396,160],[395,179],[395,159],[395,161],[395,150],[394,180],[394,177],[394,176],[394,171],[394,172],[393,175],[393,148],[391,143],[390,173],[390,171],[389,163],[389,158],[389,157],[388,164],[388,163],[388,162],[387,172],[387,152],[387,147],[386,166],[385,162],[385,164],[385,163],[384,176],[384,169],[384,163],[383,175],[383,172],[383,172],[382,172],[381,172],[380,175],[380,169],[380,163],[380,163],[378,175],[378,175],[378,174],[377,175],[377,171],[376,174],[374,177],[374,175],[373,175],[372,176],[371,174],[370,177],[369,177],[368,175],[367,174],[363,176],[359,177]],
+    failPoints: [[374,165],[373,161],[372,160],[371,155],[369,156],[368,156],[366,158],[364,155],[362,155],[361,154],[360,160],[360,157],[359,154],[357,143],[356,149],[355,157],[348,159],[348,164],[348,151],[341,169],[340,171],[337,125],[330,142],[328,165],[316,164]],
+    distRange: [310, 460],
+    distStep: 10,
+    distPass:  [0,0,0,0,1,4,15,24,23,24,12,15,7,1,2],
+    distFail:  [1,1,2,5,7,4,2,0,0,0,0,0,0,0,0],
+    insightDist: '370〜374点帯に合否が混在。この帯域では調査書点（内申）が合否を左右しています。',
+  },
+  urawa: {
+    name: '浦和高校',
+    color: '#dc2626',
+    real: false,
+    passPoints: generatePoints(128, 430, 18, 168, 6, 0.6),
+    failPoints: generatePoints(20, 385, 15, 162, 7, 0.4),
+    distRange: [340, 490],
+    distStep: 10,
+    distPass:  [0,0,0,1,3,8,18,28,30,22,13,5,0],
+    distFail:  [1,2,4,6,5,2,0,0,0,0,0,0,0],
+    insightDist: '410〜424点帯が合否のボーダーゾーンです。',
+  },
+  omiya: {
+    name: '大宮高校',
+    color: '#059669',
+    real: false,
+    passPoints: generatePoints(120, 415, 18, 165, 7, 0.55),
+    failPoints: generatePoints(22, 375, 14, 159, 7, 0.35),
+    distRange: [330, 480],
+    distStep: 10,
+    distPass:  [0,0,0,1,4,12,20,26,24,18,10,5,0],
+    distFail:  [1,2,4,7,5,3,0,0,0,0,0,0,0],
+    insightDist: '390〜404点帯が合否のボーダーゾーンです。',
+  },
+  kasukabe: {
+    name: '春日部高校',
+    color: '#d97706',
+    real: false,
+    passPoints: generatePoints(120, 395, 18, 162, 7, 0.5),
+    failPoints: generatePoints(22, 358, 14, 157, 7, 0.3),
+    distRange: [310, 460],
+    distStep: 10,
+    distPass:  [0,0,0,1,3,10,18,26,25,20,12,5,0],
+    distFail:  [1,2,5,7,5,2,0,0,0,0,0,0,0],
+    insightDist: '370〜384点帯が合否のボーダーゾーンです。',
+  },
+  koshigaya: {
+    name: '越谷北高校',
+    color: '#7c3aed',
+    real: false,
+    passPoints: generatePoints(118, 370, 16, 158, 7, 0.45),
+    failPoints: generatePoints(22, 338, 13, 153, 7, 0.25),
+    distRange: [290, 440],
+    distStep: 10,
+    distPass:  [0,0,0,1,4,12,20,26,24,18,10,3,0],
+    distFail:  [1,2,5,7,5,2,0,0,0,0,0,0,0],
+    insightDist: '350〜364点帯が合否のボーダーゾーンです。',
+  }
+};
+
+function generatePoints(n, avgX, sdX, avgY, sdY, corr) {
+  const pts = [];
+  let seed = 42;
+  function rand() { seed = (seed * 1664525 + 1013904223) & 0xffffffff; return (seed >>> 0) / 0xffffffff; }
+  function randn() { return Math.sqrt(-2*Math.log(Math.max(rand(),1e-10)))*Math.cos(2*Math.PI*rand()); }
+  for (let i = 0; i < n; i++) {
+    const z1 = randn(), z2 = randn();
+    const x = Math.round(avgX + sdX * z1);
+    const y = Math.round(avgY + sdY * (corr * z1 + Math.sqrt(1 - corr*corr) * z2));
+    pts.push([Math.max(280,x), Math.max(120,Math.min(180,y))]);
+  }
+  return pts;
+}
+
+// ════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════
+let currentSchool = 'kawagoe';
+let charts = {};
+
+// ════════════════════════════════════════════════════
+//  SCHOOL BAR
+// ════════════════════════════════════════════════════
+function buildSchoolBar() {
+  const bar = document.getElementById('school-bar');
+  Object.entries(SCHOOLS).forEach(([key, s]) => {
+    const btn = document.createElement('button');
+    btn.className = 'school-btn' + (key === currentSchool ? ' active' : '');
+    btn.style.setProperty('--school-color', s.color);
+    btn.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.name}${!s.real ? ' <sup style="font-size:9px;color:#94a3b8">sample</sup>' : ''}`;
+    btn.onclick = () => selectSchool(key);
+    bar.appendChild(btn);
+  });
+}
+
+function selectSchool(key) {
+  currentSchool = key;
+  document.querySelectorAll('.school-btn').forEach((b, i) => {
+    b.classList.toggle('active', Object.keys(SCHOOLS)[i] === key);
+  });
+  document.documentElement.style.setProperty('--school-color', SCHOOLS[key].color);
+  updateInfo();
+  renderAll();
+}
+
+function updateInfo() {
+  const s = SCHOOLS[currentSchool];
+  const passN = s.passPoints.length, failN = s.failPoints.length;
+  const passAvg = (s.passPoints.reduce((a,p)=>a+p[0],0)/passN).toFixed(1);
+  const failAvg = (s.failPoints.reduce((a,p)=>a+p[0],0)/failN).toFixed(1);
+  const passMin = Math.min(...s.passPoints.map(p=>p[0]));
+  const failMax = Math.max(...s.failPoints.map(p=>p[0]));
+
+  document.getElementById('info-name').textContent = s.name + (!s.real ? '（サンプル）' : '');
+  document.getElementById('info-name').style.color = s.color;
+  document.getElementById('info-total').textContent = (passN + failN) + '件';
+  document.getElementById('info-pass').textContent = passN + '名';
+  document.getElementById('info-fail').textContent = failN + '名';
+  document.getElementById('card-pass-avg').textContent = passAvg + '点';
+  document.getElementById('card-fail-avg').textContent = failAvg + '点';
+  document.getElementById('card-pass-min').textContent = `最低 ${passMin}点`;
+  document.getElementById('card-fail-max').textContent = `最高 ${failMax}点`;
+  document.getElementById('card-border').textContent = `${passMin}〜${failMax}点`;
+}
+
+// ════════════════════════════════════════════════════
+//  CHARTS
+// ════════════════════════════════════════════════════
+Chart.defaults.font.family = "'Noto Sans JP', sans-serif";
+const gridColor = 'rgba(226,232,240,0.9)';
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderAll() {
+  renderScatterChart();
+  renderDistChart();
+}
+
+function renderScatterChart() {
+  destroyChart('scatter');
+  const s = SCHOOLS[currentSchool];
+  charts.scatter = new Chart(document.getElementById('chart-scatter'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        { label: '合格', data: s.passPoints.map(([x,y])=>({x,y})), backgroundColor: 'rgba(37,99,235,0.65)', pointRadius: 5, pointHoverRadius: 7 },
+        { label: '不合格', data: s.failPoints.map(([x,y])=>({x,y})), backgroundColor: 'rgba(220,38,38,0.82)', pointRadius: 6, pointHoverRadius: 8 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 400 },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}　学力検査: ${ctx.parsed.x}点　調査書: ${ctx.parsed.y}点` } }
+      },
+      scales: {
+        x: { title: { display: true, text: '学力検査5科計（点）', color: '#64748b' }, grid: { color: gridColor } },
+        y: { title: { display: true, text: '調査書点換算', color: '#64748b' }, min: 115, max: 185, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+function renderDistChart() {
+  destroyChart('dist');
+  const s = SCHOOLS[currentSchool];
+  const [lo, hi] = s.distRange;
+  const labels = [];
+  for (let v = lo; v < hi; v += s.distStep) labels.push(`${v}~`);
+
+  charts.dist = new Chart(document.getElementById('chart-dist'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '合格', data: s.distPass, backgroundColor: 'rgba(37,99,235,0.82)', stack: 'a', borderRadius: 0 },
+        { label: '不合格', data: s.distFail, backgroundColor: 'rgba(220,38,38,0.78)', stack: 'a', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 400 },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}人` } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 40 } },
+        y: { grid: { color: gridColor }, ticks: { stepSize: 5, callback: v => v + '人' } }
+      }
+    }
+  });
+  document.getElementById('insight-dist').innerHTML = `💡 ${s.insightDist}`;
+}
+
+// ════════════════════════════════════════════════════
+//  TAB SWITCH
+// ════════════════════════════════════════════════════
+function switchTab(i) {
+  document.querySelectorAll('.tab-btn').forEach((b, j) => b.classList.toggle('active', i === j));
+  document.querySelectorAll('.panel').forEach((p, j) => p.classList.toggle('active', i === j));
+}
+
+// ════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════
+buildSchoolBar();
+updateInfo();
+renderAll();
+</script>
+</body>
+</html>
